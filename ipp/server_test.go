@@ -90,21 +90,6 @@ func TestPrintJob_UnsupportedFormat(t *testing.T) {
 	}
 }
 
-func TestGetPrinterAttributes(t *testing.T) {
-	server, _ := newTestServer(t)
-	body := buildIPPRequest(t, goipp.OpGetPrinterAttributes, nil, nil)
-
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/ipp/print", bytes.NewReader(body))
-	req.Header.Set("Content-Type", "application/ipp")
-	server.ServeHTTP(rec, req)
-
-	status := decodeResponseStatus(t, rec.Body.Bytes())
-	if status != goipp.StatusOk {
-		t.Fatalf("expected StatusOk, got %s", status)
-	}
-}
-
 func TestBadContentType(t *testing.T) {
 	server, _ := newTestServer(t)
 	rec := httptest.NewRecorder()
@@ -184,6 +169,9 @@ func TestResponseUsesRequestVersion(t *testing.T) {
 	var response goipp.Message
 	if err := response.Decode(resp.Body); err != nil {
 		t.Fatal(err)
+	}
+	if status := goipp.Status(response.Code); status != goipp.StatusOk {
+		t.Errorf("status = %s", status)
 	}
 	if response.Version != request.Version {
 		t.Errorf("version = %v, want %v", response.Version, request.Version)

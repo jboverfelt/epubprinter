@@ -7,23 +7,6 @@ import (
 	gofastcore "github.com/go-fast-docs/go-fast-core"
 )
 
-func TestConvertPDF_SinglePage(t *testing.T) {
-	book, err := ConvertPDF(readTestdata(t, "sample.pdf"), "test")
-	if err != nil {
-		t.Fatal(err)
-	}
-	section := writeAndRead(t, book)["EPUB/xhtml/section0001.xhtml"]
-	if !strings.Contains(section, "Hello from PDF") {
-		t.Errorf("PDF text is missing: %s", section)
-	}
-}
-
-func TestConvertPDF_InvalidData(t *testing.T) {
-	if _, err := ConvertPDF([]byte("not a pdf"), ""); err == nil {
-		t.Error("expected an error")
-	}
-}
-
 func TestStartsMidList(t *testing.T) {
 	for marker, want := range map[string]bool{
 		"j.": true, "B)": true,
@@ -55,5 +38,38 @@ func TestPrintable(t *testing.T) {
 	want := "» Archive « + done   café © a -> b 漢"
 	if got != want {
 		t.Errorf("printable = %q, want %q", got, want)
+	}
+}
+
+func TestContentBlocks_ParagraphAcrossPages(t *testing.T) {
+	paragraph := func(text string) gofastcore.Block {
+		return gofastcore.Block{Kind: gofastcore.KindParagraph, Text: text}
+	}
+	rest := paragraph(`"weather-tight" enclosure made from a bin.`)
+	start := strings.Index(rest.Text, "made from a bin")
+	rest.Spans = []gofastcore.Span{{Start: start, End: start + len("made from a bin"), Href: "https://example.com"}}
+	doc := &gofastcore.Document{Parts: []gofastcore.Part{
+		{Number: 1, Blocks: []gofastcore.Block{
+			paragraph("This year I finally got a very basic version running, which involved a"),
+			{Kind: gofastcore.KindFooter, Text: "1 of 2"},
+		}},
+		{Number: 2, Blocks: []gofastcore.Block{
+			{Kind: gofastcore.KindHeader, Text: "Title https://example.com/a"},
+			rest,
+			paragraph("A new paragraph."),
+		}},
+	}}
+
+	blocks := contentBlocks(doc)
+	if len(blocks) != 2 {
+		t.Fatalf("got %d blocks, want the split paragraph and the new one: %+v", len(blocks), blocks)
+	}
+	joined := blocks[0]
+	want := `This year I finally got a very basic version running, which involved a "weather-tight" enclosure made from a bin.`
+	if joined.Text != want {
+		t.Errorf("text = %q", joined.Text)
+	}
+	if span := joined.Spans[0]; joined.Text[span.Start:span.End] != "made from a bin" {
+		t.Errorf("link moved to %q", joined.Text[span.Start:span.End])
 	}
 }

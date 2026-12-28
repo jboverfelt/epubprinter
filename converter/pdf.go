@@ -51,13 +51,7 @@ func ConvertPDF(data []byte, title string) (*epub.Book, error) {
 		return nil, fmt.Errorf("find code blocks: %w", err)
 	}
 
-	if GenericTitle(title) {
-		found := doc.Metadata.Title
-		if GenericTitle(found) {
-			found = cmp.Or(runningTitle(doc), largestHeading(blocks))
-		}
-		title = cmp.Or(found, title, "PDF Document")
-	}
+	title = documentTitle(title, doc, blocks)
 	var author string
 	if len(doc.Metadata.Authors) > 0 {
 		author = doc.Metadata.Authors[0]

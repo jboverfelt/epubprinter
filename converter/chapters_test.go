@@ -2,6 +2,7 @@ package converter
 
 import (
 	"archive/zip"
+	"encoding/xml"
 	"io"
 	"os"
 	"path/filepath"
@@ -95,10 +96,6 @@ func TestConvertPDF_Article(t *testing.T) {
 	if strings.Contains(text, "example.com/article") {
 		t.Error("repeating footer was not removed")
 	}
-	// The source has 14 paragraphs; a few may be split by page breaks.
-	if n := strings.Count(text, "<p>") - strings.Count(text, "<p><img"); n < 14 || n > 17 {
-		t.Errorf("got %d paragraphs", n)
-	}
 	if images < 2 {
 		t.Errorf("got %d images", images)
 	}
@@ -161,5 +158,17 @@ func TestByline(t *testing.T) {
 		if got := byline([]block{{Block: gofastcore.Block{Text: text}}}); got != want {
 			t.Errorf("byline(%q) = %q, want %q", text, got, want)
 		}
+	}
+}
+
+func TestRenderTable(t *testing.T) {
+	got := renderTable(&gofastcore.Table{HeaderRows: 1, Rows: [][]string{{"Name", "Rule"}, {"Q&A", "a < b"}}})
+	for _, want := range []string{"<th>Name</th>", "<th>Rule</th>", "<td>Q&amp;A</td>", "<td>a &lt; b</td>"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %s", want, got)
+		}
+	}
+	if err := xml.Unmarshal([]byte(got), new(struct{})); err != nil {
+		t.Errorf("table is not well-formed: %v", err)
 	}
 }

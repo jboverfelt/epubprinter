@@ -2,14 +2,14 @@
 
 An IPP (Internet Printing Protocol) server that accepts print jobs over the network, converts each to an EPUB file and writes it to an output directory. It is made for printing web pages from Firefox, especially on Android, which sends them as PDF. PDF is the only format accepted.
 
-The output directory is intended to be served by `dir2opds` and consumed by an Xteink X3 running CrossPoint Reader.
+The books are formatted for the Xteink X3 running CrossPoint Reader.
 
 ## Features
 
 - Rebuilds headings, paragraphs, lists, tables, code blocks, links and images from the PDF, and removes print headers and footers
 - Shrinks images to the Xteink X3 screen and splits long chapters
 - Takes the title and author from the document, so the reader's library is readable
-- Pure Go, no cgo and no external programs, so it runs on gokrazy
+- Pure Go, no cgo and no external programs
 - Output filenames: `<timestamp>_<title>_<8 hex digits>.epub`
 
 ## Installation
@@ -69,10 +69,8 @@ The title is the print job's name unless that is generic (Firefox sends "Firefox
 Each print job produces one `.epub` file in the output directory:
 
 ```
-2024-01-15T10-30-00Z_MyBlogPost_a3f4b2c1.epub
+2024-01-15T10-30-00Z_My-Blog-Post_a3f4b2c1.epub
 ```
-
-Serve the directory with `dir2opds` to browse the EPUBs on an xteink x3 running CrossPoint Reader.
 
 ## Development
 

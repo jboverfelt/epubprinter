@@ -1,6 +1,7 @@
 package converter
 
 import (
+	"cmp"
 	"math"
 	"regexp"
 	"strings"
@@ -16,6 +17,19 @@ func GenericTitle(title string) bool {
 		return true
 	}
 	return false
+}
+
+// documentTitle picks a title for a book: the print job's name if it says
+// something, else the best that the document offers.
+func documentTitle(jobName string, doc *gofastcore.Document, blocks []block) string {
+	if !GenericTitle(jobName) {
+		return jobName
+	}
+	found := doc.Metadata.Title
+	if GenericTitle(found) {
+		found = cmp.Or(runningTitle(doc), largestHeading(blocks))
+	}
+	return cmp.Or(found, jobName, "PDF Document")
 }
 
 // Browsers print the page title and address at the top or bottom of each page.
